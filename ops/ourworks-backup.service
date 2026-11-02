@@ -9,6 +9,8 @@ Type=oneshot
 Environment=APP_DIR=/var/www/ourworks
 Environment=BACKUP_DIR=/var/backups/ourworks
 Environment=KEEP=7
+# Lets members of this group download the backups (see pull-backups.sh). Remove to keep them root-only.
+Environment=BACKUP_GROUP=ourworks-backup
 ExecStart=/var/www/ourworks/ops/backup.sh
 Nice=10
 IOSchedulingClass=idle

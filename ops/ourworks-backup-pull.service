@@ -1,0 +1,13 @@
+[Unit]
+Description=Download OurWorks backups from the server
+# Retry for about half an hour (the network may not be up right after login).
+StartLimitIntervalSec=2h
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+# Edit if the repo isn't at ~/Workspace/ourworks.
+ExecStart=%h/Workspace/ourworks/ops/pull-backups.sh
+Restart=on-failure
+RestartSec=5min
+Nice=10

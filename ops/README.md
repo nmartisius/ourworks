@@ -22,8 +22,59 @@ ls -l /var/backups/ourworks/
 systemctl list-timers ourworks-backup.timer           # when it runs next
 ```
 
-Backups on the same disk don't survive losing the server. Copy `/var/backups/ourworks`
-somewhere else too (another machine, or object storage with rclone or restic).
+Backups on the same disk don't survive losing the server, so also download them to
+another machine (next section).
+
+## Downloading backups to your own computer
+
+`pull-backups.sh` runs as a systemd user timer: about two minutes after you log in
+(and at midnight if you're still logged in), once a day, it downloads any new
+backups and keeps the newest 7 locally. Local copies are never removed just because
+they're gone from the server.
+
+On the server, let one login read the backups, ideally with a key that can do nothing else:
+
+```bash
+sudo groupadd --system ourworks-backup
+sudo usermod -aG ourworks-backup nikolai
+sudo systemctl start ourworks-backup.service      # re-run so the backups get the group
+```
+
+On your computer, make a key just for this (no passphrase, since it runs unattended):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/ourworks_backup -N "" -C "ourworks-backup-pull"
+cat ~/.ssh/ourworks_backup.pub
+```
+
+Add it to `~/.ssh/authorized_keys` on the server, limited to read-only rsync of the backups
+(`rrsync` ships with rsync; find it with `which rrsync` or under `/usr/share/doc/rsync*/support/`):
+
+```
+command="/usr/bin/rrsync -ro /var/backups/ourworks",restrict ssh-ed25519 AAAA... ourworks-backup-pull
+```
+
+Then configure and start it on your computer:
+
+```bash
+mkdir -p ~/.config/ourworks
+cat > ~/.config/ourworks/backup-pull.conf <<'CONF'
+# With the rrsync key, paths are relative to /var/backups/ourworks, so just "host:".
+REMOTE=nikolai@your-server:
+LOCAL_DIR=$HOME/Backups/ourworks
+KEEP=7
+CONF
+
+mkdir -p ~/.config/systemd/user
+cp ops/ourworks-backup-pull.service ops/ourworks-backup-pull.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ourworks-backup-pull.timer
+
+ops/pull-backups.sh --force                              # try it now
+journalctl --user -u ourworks-backup-pull.service -n 20  # later runs
+```
+
+Without the rrsync restriction, use the full path instead: `REMOTE=nikolai@your-server:/var/backups/ourworks`.
 
 ### Restoring
 

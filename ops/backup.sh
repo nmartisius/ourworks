@@ -12,6 +12,8 @@
 #   APP_DIR      the repo folder; defaults to the one this script lives in
 #   BACKUP_DIR   where backups go; defaults to /var/backups/ourworks
 #   KEEP         how many backups to keep; defaults to 7
+#   BACKUP_GROUP a group allowed to read the backups, for downloading them
+#                elsewhere (see pull-backups.sh); unset, only root can read them
 
 set -euo pipefail
 umask 077
@@ -33,6 +35,10 @@ env_value() {
 name="$(date +%F_%H%M%S)"
 partial="$BACKUP_DIR/.$name.partial"
 mkdir -p "$BACKUP_DIR"
+if [[ -n "${BACKUP_GROUP:-}" ]]; then
+  chgrp "$BACKUP_GROUP" "$BACKUP_DIR"
+  chmod 750 "$BACKUP_DIR"
+fi
 mkdir "$partial"
 # A failed run leaves nothing behind, so it never pushes a good backup out of the newest $KEEP.
 trap 'rm -rf "$partial"' EXIT
@@ -62,6 +68,10 @@ tar --create --gzip \
 tar --list --gzip --file="$partial/app.tar.gz" > /dev/null
 
 (cd "$partial" && sha256sum database.dump app.tar.gz > SHA256SUMS)
+if [[ -n "${BACKUP_GROUP:-}" ]]; then
+  chgrp -R "$BACKUP_GROUP" "$partial"
+  chmod -R g+rX "$partial"
+fi
 mv "$partial" "$BACKUP_DIR/$name"
 trap - EXIT
 log "Saved $BACKUP_DIR/$name ($(du -sh "$BACKUP_DIR/$name" | cut -f1))"

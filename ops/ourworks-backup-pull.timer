@@ -1,0 +1,12 @@
+[Unit]
+Description=Download OurWorks backups once a day, after login
+
+[Timer]
+# Shortly after logging in, and at midnight if still logged in. The script itself
+# skips the download if it already succeeded today.
+OnStartupSec=2min
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
