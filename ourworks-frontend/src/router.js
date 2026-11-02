@@ -86,7 +86,7 @@ router.beforeEach(async (to) => {
 
 // Pages that know a better title (a work, a chapter) set it once loaded.
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} — OurWorks` : 'OurWorks'
+  document.title = to.meta.title ? `${to.meta.title} — OurWorks` : 'OurWorks — Fanfiction Archive'
 })
 
 export default router

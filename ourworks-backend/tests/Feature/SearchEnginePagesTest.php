@@ -55,6 +55,7 @@ class SearchEnginePagesTest extends TestCase
         foreach (['/', '/works'] as $path) {
             $response = $this->get($path)
                 ->assertOk()
+                ->assertSee('<title>'.config('app.name').' — Fanfiction Archive</title>', escape: false)
                 ->assertSee('<link rel="canonical" href="https://ourworks.example/">', escape: false)
                 ->assertSee("<a href=\"/works/{$listed->id}\">Haul Away</a>", escape: false)
                 ->assertSee("<a href=\"/tags/{$fandom->id}\">Sea Shanties</a>", escape: false)
@@ -69,6 +70,7 @@ class SearchEnginePagesTest extends TestCase
             [$website, $organization, $page] = json_decode($match[1], true, flags: JSON_THROW_ON_ERROR)['@graph'];
 
             $this->assertSame(['WebSite', config('app.name'), 'https://ourworks.example/'], [$website['@type'], $website['name'], $website['url']]);
+            $this->assertSame(config('app.name').' Fanfiction Archive', $website['alternateName']);
             $this->assertSame(['https://discord.gg/example'], $organization['sameAs']);
             $this->assertSame("https://ourworks.example/works/{$listed->id}", $page['mainEntity']['itemListElement'][0]['url']);
         }

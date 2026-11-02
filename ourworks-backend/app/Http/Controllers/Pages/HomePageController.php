@@ -15,6 +15,12 @@ use Illuminate\Support\Collection;
 class HomePageController extends Controller
 {
     /**
+     * What the site is, said after its name in the home page's title and in
+     * search results.
+     */
+    private const TAGLINE = 'Fanfiction Archive';
+
+    /**
      * How many of the newest works the page lists.
      */
     private const MAX_WORKS = 30;
@@ -39,8 +45,8 @@ class HomePageController extends Controller
         }
 
         $site = rtrim(config('app.frontend_url'), '/');
-        $description = 'Read and share fan fiction on '.config('app.name')
-            .'. Browse works by fandom, pairing, character and trope.';
+        $description = config('app.name').' is a fanfiction archive: read and share stories,'
+            .' and browse works by fandom, pairing, character and trope.';
 
         $works = Work::query()
             ->visible()
@@ -61,6 +67,7 @@ class HomePageController extends Controller
 
         return $shell->render(
             view('pages.home-head', [
+                'title' => config('app.name').' — '.self::TAGLINE,
                 'url' => "{$site}/",
                 'description' => $description,
                 'structuredData' => $this->structuredData($site, $description, $works),
@@ -93,6 +100,7 @@ class HomePageController extends Controller
                     '@type' => 'WebSite',
                     '@id' => "{$site}/#website",
                     'name' => config('app.name'),
+                    'alternateName' => config('app.name').' '.self::TAGLINE,
                     'url' => "{$site}/",
                     'description' => $description,
                     'inLanguage' => 'en',
