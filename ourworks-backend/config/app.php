@@ -69,6 +69,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend Index Page
+    |--------------------------------------------------------------------------
+    |
+    | The built frontend's index.html. Laravel fills it in for the pages that
+    | search engines read, such as a work's page (see App\Services\SpaShell).
+    |
+    */
+
+    'frontend_index' => env('FRONTEND_INDEX', base_path('../ourworks-frontend/dist/index.html')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

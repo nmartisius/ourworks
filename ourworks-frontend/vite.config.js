@@ -13,6 +13,8 @@ export default defineConfig({
     proxy: {
       '/api': backend,
       '/sanctum': backend,
+      '/robots.txt': backend,
+      '/sitemap.xml': backend,
     },
   },
 })

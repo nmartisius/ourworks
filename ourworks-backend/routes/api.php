@@ -90,6 +90,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/works', [WorkController::class, 'index'])->name('works.index');
     Route::get('/works/{work}', [WorkController::class, 'show'])->name('works.show');
     Route::get('/works/{work}/chapters/{chapter}', [ChapterController::class, 'show'])
+        ->middleware('block-ai-crawlers')
         ->scopeBindings()
         ->name('works.chapters.show');
 
