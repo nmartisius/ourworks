@@ -42,11 +42,17 @@ echo "Downloading from $REMOTE"
 source_dir="$REMOTE"
 [[ "$source_dir" == *: ]] || source_dir="${source_dir%/}/"
 # Hidden entries are backups still being written on the server.
+failed=0
 rsync --recursive --times --perms --no-owner --no-group --info=stats1 --exclude='.*' \
   -e "ssh -i $SSH_KEY -o BatchMode=yes -o ConnectTimeout=20" \
-  "$source_dir" "$LOCAL_DIR/"
+  "$source_dir" "$LOCAL_DIR/" || status=$?
+# 23/24: some files couldn't be read or vanished. Keep what did arrive, but fail so it retries.
+case "${status:-0}" in
+  0) ;;
+  23 | 24) failed=1 ;;
+  *) exit "$status" ;;
+esac
 
-failed=0
 for dir in "$LOCAL_DIR"/20*/; do
   [[ -d "$dir" && ! -e "$dir/.verified" ]] || continue
   if (cd "$dir" && sha256sum --quiet --check SHA256SUMS); then
