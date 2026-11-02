@@ -7,6 +7,7 @@ use App\Models\Tag;
 use App\Models\Work;
 use App\Services\CoverService;
 use App\Services\SpaShell;
+use App\TagCategory;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -41,14 +42,54 @@ class WorkPageController extends Controller
             ->sortBy(fn (Tag $tag): string => $tag->category->sortOrder().':'.$tag->name_normalized)
             ->groupBy(fn (Tag $tag): string => $tag->category->label());
 
+        $coverUrl = app(CoverService::class)->url($work->cover_path);
+
         return $shell->render(
             view('pages.work-head', [
                 'work' => $work,
                 'url' => $url,
                 'description' => $description,
-                'coverUrl' => app(CoverService::class)->url($work->cover_path),
+                'coverUrl' => $coverUrl,
+                'structuredData' => $this->structuredData($work, $url, $description, $coverUrl),
             ])->render(),
             view('pages.work-body', ['work' => $work, 'tagGroups' => $tagGroups])->render(),
         );
+    }
+
+    /**
+     * Describes the work for search engines as schema.org JSON-LD.
+     *
+     * @return array<string, mixed>
+     */
+    private function structuredData(Work $work, string $url, string $description, ?string $coverUrl): array
+    {
+        $site = rtrim(config('app.frontend_url'), '/');
+        $tagsIn = fn (TagCategory ...$categories) => $work->tags
+            ->filter(fn (Tag $tag): bool => in_array($tag->category, $categories, true))
+            ->pluck('name');
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'CreativeWork',
+            'genre' => 'Fan fiction',
+            'name' => $work->title,
+            'url' => $url,
+            'description' => $description,
+            'image' => $coverUrl,
+            'inLanguage' => $work->language,
+            'author' => [
+                '@type' => 'Person',
+                'name' => $work->pseudonym->name,
+                'url' => "{$site}/works?pseudonym={$work->pseudonym->id}",
+            ],
+            'publisher' => ['@type' => 'Organization', 'name' => config('app.name'), 'url' => $site],
+            'datePublished' => $work->published_at?->toAtomString(),
+            'dateModified' => ($work->content_updated_at ?? $work->published_at)?->toAtomString(),
+            'contentRating' => $tagsIn(TagCategory::Rating)->first(),
+            'about' => $tagsIn(TagCategory::Fandom)->map(fn (string $name): array => ['@type' => 'Thing', 'name' => $name])->values()->all() ?: null,
+            'character' => $tagsIn(TagCategory::Character)->map(fn (string $name): array => ['@type' => 'Person', 'name' => $name])->values()->all() ?: null,
+            'keywords' => $tagsIn(TagCategory::Fandom, TagCategory::Pairing, TagCategory::Character, TagCategory::Freeform)->join(', ') ?: null,
+            'isAccessibleForFree' => true,
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

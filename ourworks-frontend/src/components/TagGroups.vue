@@ -24,7 +24,7 @@ function tagClass(tag) {
     <template v-for="group in groups" :key="group.category">
       <dt>{{ group.label }}</dt>
       <dd>
-        <RouterLink v-for="tag in group.tags" :key="tag.id" :to="{ path: '/works', query: { tags: tag.id } }" :class="tagClass(tag)">
+        <RouterLink v-for="tag in group.tags" :key="tag.id" :to="`/tags/${tag.id}`" :class="tagClass(tag)">
           {{ tag.name }}
         </RouterLink>
       </dd>

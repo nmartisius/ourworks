@@ -30,7 +30,8 @@ import AppealsView from './views/AppealsView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/works' },
+    // The home page; the server renders it for search engines (HomePageController).
+    { path: '/', component: BrowseView, meta: { wide: true } },
     { path: '/login', component: LoginView, meta: { guest: true, narrow: true } },
     { path: '/register', component: RegisterView, meta: { guest: true, narrow: true } },
     { path: '/forgot-password', component: ForgotPasswordView, meta: { guest: true, narrow: true } },
@@ -44,7 +45,9 @@ const router = createRouter({
     { path: '/terms', component: LegalPageView, props: { page: 'terms' } },
     { path: '/privacy', component: LegalPageView, props: { page: 'privacy' } },
     { path: '/legal-notice', component: LegalPageView, props: { page: 'legal-notice' } },
-    { path: '/works', component: BrowseView, meta: { title: 'Browse works' } },
+    { path: '/works', component: BrowseView, meta: { title: 'Browse works', wide: true } },
+    // A tag's own address, for search engines and sharing; the server renders it too (TagPageController).
+    { path: '/tags/:id(\\d+)', component: BrowseView, meta: { wide: true } },
     { path: '/works/new', component: NewWorkView, meta: { auth: true, title: 'New work' } },
     { path: '/works/:id', component: WorkView },
     { path: '/works/:id/edit', component: EditWorkView, meta: { auth: true, title: 'Edit work' } },

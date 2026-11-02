@@ -11,6 +11,7 @@ import TagPicker from '../components/TagPicker.vue'
 import WorkCard from '../components/WorkCard.vue'
 
 // The URL is the source of truth for filters, so filtered views can be shared and bookmarked.
+// On /tags/:id that tag is a filter too; changing any filter moves on to /works.
 const route = useRoute()
 const router = useRouter()
 
@@ -24,7 +25,7 @@ const lookupMessage = ref(null)
 
 const ids = (value) => [...new Set([].concat(value ?? []).map(Number).filter(Boolean))]
 const filters = computed(() => ({
-  tags: ids(route.query.tags),
+  tags: ids([route.params.id, ...[].concat(route.query.tags ?? [])]),
   exclude: ids(route.query.exclude),
   pseudonym: Number(route.query.pseudonym) || null,
   page: Number(route.query.page) || 1,
@@ -43,6 +44,7 @@ const chips = computed(() => [
   ...filters.value.exclude.filter((id) => !presetIds.value.has(id)).map((id) => ({ id, mode: 'exclude' })),
 ])
 const pseudonymName = computed(() => works.value.find((work) => work.pseudonym.id === filters.value.pseudonym)?.pseudonym.name)
+const tagPage = computed(() => route.params.id ? tagsById[route.params.id] : null)
 const hasFilters = computed(() => filters.value.tags.length || filters.value.exclude.length || filters.value.pseudonym)
 
 const search = useAction(async () => {
@@ -68,10 +70,14 @@ async function resolveTagNames() {
   }))
 }
 
-watch(() => route.query, () => {
+watch(() => route.fullPath, () => {
   search.run()
   resolveTagNames()
 }, { immediate: true })
+
+watch(tagPage, (tag) => {
+  if (tag) document.title = `${tag.name} fan fiction — OurWorks`
+})
 
 onMounted(async () => {
   categories.value = await loadCategories()
@@ -80,6 +86,7 @@ onMounted(async () => {
 
 function setFilters({ tags = filters.value.tags, exclude = filters.value.exclude, pseudonym = filters.value.pseudonym, page = 1 }) {
   router.push({
+    path: '/works',
     query: {
       tags: tags.length ? tags : undefined,
       exclude: exclude.length ? exclude : undefined,
@@ -195,7 +202,7 @@ function goToPage(page) {
     <section class="results">
       <header class="results-header">
         <div>
-          <h1>{{ pseudonymName ? `Works by ${pseudonymName}` : 'Browse works' }}</h1>
+          <h1>{{ pseudonymName ? `Works by ${pseudonymName}` : tagPage ? `Works tagged ${tagPage.name}` : 'Browse works' }}</h1>
           <p v-if="meta" class="muted">{{ formatNumber(meta.total) }} {{ meta.total === 1 ? 'work' : 'works' }}</p>
         </div>
       </header>

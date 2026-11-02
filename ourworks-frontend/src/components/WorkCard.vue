@@ -8,7 +8,7 @@ const props = defineProps({
   work: { type: Object, required: true },
 })
 
-const MAX_TAGS = 10
+const MAX_TAGS = 40
 
 const rating = computed(() => props.work.tags.find((tag) => tag.category === 'rating'))
 const warnings = computed(() => props.work.tags.filter((tag) => tag.category === 'warning'))
@@ -39,7 +39,7 @@ const otherTags = computed(() => props.work.tags.filter((tag) => !['rating', 'wa
       </div>
 
       <p v-if="otherTags.length" class="tag-line">
-        <RouterLink v-for="tag in otherTags.slice(0, MAX_TAGS)" :key="tag.id" :to="{ path: '/works', query: { tags: tag.id } }" class="tag-link" :class="`tag-${tag.category}`">
+        <RouterLink v-for="tag in otherTags.slice(0, MAX_TAGS)" :key="tag.id" :to="`/tags/${tag.id}`" class="tag-link" :class="`tag-${tag.category}`">
           {{ tag.name }}
         </RouterLink>
         <span v-if="otherTags.length > MAX_TAGS" class="muted">+{{ otherTags.length - MAX_TAGS }} more</span>

@@ -27,7 +27,7 @@ const signOut = useAction(async () => {
 
 <template>
   <header class="site-header">
-    <RouterLink to="/works" class="brand">OurWorks</RouterLink>
+    <RouterLink to="/" class="brand">OurWorks</RouterLink>
     <nav class="site-nav">
       <RouterLink to="/works">Browse</RouterLink>
       <template v-if="auth.user">
@@ -59,7 +59,7 @@ const signOut = useAction(async () => {
     </nav>
   </header>
 
-  <main :class="{ narrow: route.meta.narrow, 'reader-main': route.meta.reader }">
+  <main :class="{ narrow: route.meta.narrow, wide: route.meta.wide, 'reader-main': route.meta.reader }">
     <DiscordCallout v-if="!route.meta.reader" />
     <div v-if="flash.message" class="alert flash" :class="flash.kind === 'error' ? 'alert-error' : 'alert-success'" role="status">
       {{ flash.message }}

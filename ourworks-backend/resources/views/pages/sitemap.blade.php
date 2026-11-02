@@ -3,6 +3,9 @@
 @foreach ($pages as $path)
   <url><loc>{{ $site }}{{ $path }}</loc></url>
 @endforeach
+@foreach ($tags as $tagId)
+  <url><loc>{{ $site }}/tags/{{ $tagId }}</loc></url>
+@endforeach
 @foreach ($works as $work)
   <url>
     <loc>{{ $site }}/works/{{ $work->id }}</loc>
