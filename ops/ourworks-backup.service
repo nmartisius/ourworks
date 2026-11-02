@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up the OurWorks database and app folder
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+# Edit to the server's paths. Runs as root so it can read uploads owned by the web server user.
+Environment=APP_DIR=/var/www/ourworks
+Environment=BACKUP_DIR=/var/backups/ourworks
+Environment=KEEP=7
+ExecStart=/var/www/ourworks/ops/backup.sh
+Nice=10
+IOSchedulingClass=idle
