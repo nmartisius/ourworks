@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Theme;
 use App\UserRole;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
@@ -52,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_last_step' => 'integer',
             'age_confirmed_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'theme' => Theme::class,
         ];
     }
 

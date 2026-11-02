@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { setUser } from '../auth'
+import { loadPublicConfig } from '../config'
 import { useAction } from '../useAction'
 import FormStatus from '../components/FormStatus.vue'
 import TurnstileWidget from '../components/TurnstileWidget.vue'
@@ -21,7 +22,7 @@ const form = reactive({
 // The bot check is shown when the backend has Turnstile turned on.
 const siteKey = ref(null)
 const turnstile = ref(null)
-api.get('/config').then((response) => (siteKey.value = response.data.turnstile_site_key))
+loadPublicConfig().then((config) => (siteKey.value = config.turnstile_site_key))
 
 const register = useAction(async () => {
   try {

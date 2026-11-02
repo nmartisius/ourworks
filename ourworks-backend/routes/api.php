@@ -25,6 +25,7 @@ use App\Http\Controllers\Moderation\SuspensionController;
 use App\Http\Controllers\Moderation\TagModerationController;
 use App\Http\Controllers\Moderation\WorkModerationController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\PseudonymAvatarController;
 use App\Http\Controllers\PseudonymController;
 use App\Http\Controllers\PublicConfigController;
@@ -113,6 +114,7 @@ Route::prefix('v1')->group(function () {
         });
 
         Route::post('/user/adult-confirmation', AdultConfirmationController::class)->name('user.adult-confirmation');
+        Route::put('/user/preferences', [PreferencesController::class, 'update'])->name('user.preferences.update');
 
         // Not behind the suspension check: a suspended account must be able to appeal.
         Route::get('/user/appeals', [AppealController::class, 'index'])->name('user.appeals.index');

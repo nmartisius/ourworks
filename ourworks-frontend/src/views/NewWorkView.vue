@@ -1,10 +1,11 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { auth } from '../auth'
 import { showFlash } from '../flash'
 import { useAction } from '../useAction'
+import { useStagedImages } from '../stagedImages'
 import { snapshot, useUnsavedChanges } from '../useUnsavedChanges'
 import { chapterPayload, emptyChapterForm, emptyWorkForm, workPayload } from '../workForm'
 import ChapterFields from '../components/ChapterFields.vue'
@@ -18,6 +19,9 @@ const router = useRouter()
 const form = ref(emptyWorkForm(auth.user.pseudonyms[0]?.id))
 const chapter = ref(emptyChapterForm())
 const chapterErrors = reactive({})
+// Images added to the first chapter wait in the browser until the work exists.
+const images = useStagedImages()
+onBeforeUnmount(images.release)
 const rules = ref(null)
 const agreed = ref(false)
 api.get('/content-rules').then((response) => (rules.value = response.data))
@@ -40,8 +44,12 @@ const submit = useAction(async (publish) => {
   saved = true
 
   // The work exists now; if the chapter or publishing fails, carry on in the full editor.
+  let failedImages
   try {
-    await api.post(`/works/${work.id}/chapters`, { ...chapterPayload(chapter.value), published: publish })
+    const { notes, body, end_notes } = chapter.value
+    const { texts, failed } = await images.upload(work.id, { notes, body, end_notes })
+    failedImages = failed
+    await api.post(`/works/${work.id}/chapters`, { ...chapterPayload({ ...chapter.value, ...texts }), published: publish })
     if (publish) await api.put(`/works/${work.id}`, { published: true })
   } catch (error) {
     showFlash(`Your work was saved as a draft, but: ${error.message}`, 'error')
@@ -49,7 +57,11 @@ const submit = useAction(async (publish) => {
     return
   }
 
-  showFlash(publish ? 'Your work is published!' : 'Draft saved. Publish it whenever you are ready.')
+  if (failedImages.length) {
+    showFlash(`${publish ? 'Published' : 'Draft saved'}, but these images could not be uploaded and were left out: ${failedImages.join(', ')}`, 'error')
+  } else {
+    showFlash(publish ? 'Your work is published!' : 'Draft saved. Publish it whenever you are ready.')
+  }
   router.push(publish ? `/works/${work.id}` : `/works/${work.id}/edit`)
 })
 </script>
@@ -67,7 +79,7 @@ const submit = useAction(async (publish) => {
 
     <section class="editor-section">
       <h2>First chapter</h2>
-      <ChapterFields v-model="chapter" :errors="chapterErrors" />
+      <ChapterFields v-model="chapter" :errors="chapterErrors" :stage-image="images.stage" />
     </section>
 
     <section class="editor-section">

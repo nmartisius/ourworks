@@ -30,6 +30,7 @@ class UserResource extends JsonResource
             'adult_confirmed' => $this->adult_confirmed_at !== null,
             'two_factor_enabled' => $this->hasTwoFactorEnabled(),
             'pending_email' => $this->pending_email,
+            'theme' => $this->theme,
             // The account's own suspension, so the frontend can explain why posting is blocked.
             'suspension' => $this->isSuspended() ? [
                 'since' => $this->suspended_at,

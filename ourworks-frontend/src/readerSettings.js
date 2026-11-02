@@ -2,7 +2,7 @@ import { reactive, watch } from 'vue'
 
 // How the reader likes chapters displayed, remembered in this browser only.
 const STORAGE_KEY = 'ourworks.reader'
-const DEFAULTS = { fontSize: 19, font: 'serif', width: 'normal', theme: 'auto' }
+const DEFAULTS = { fontSize: 19, font: 'serif', width: 'normal' }
 
 function read() {
   try {

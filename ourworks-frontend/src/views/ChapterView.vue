@@ -70,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div class="reader" :class="`reader-theme-${readerSettings.theme}`" :style="readerStyle">
+  <div class="reader" :style="readerStyle">
     <FormStatus :state="load.state" />
     <AdultGate v-if="gated" class="reader-gate" @confirmed="load.run()" />
 
@@ -102,11 +102,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div class="segmented">
           <button v-for="width in ['narrow', 'normal', 'wide']" :key="width" type="button" :class="{ active: readerSettings.width === width }" @click="readerSettings.width = width">
             {{ width[0].toUpperCase() + width.slice(1) }}
-          </button>
-        </div>
-        <div class="segmented">
-          <button v-for="theme in ['auto', 'light', 'sepia', 'dark']" :key="theme" type="button" :class="{ active: readerSettings.theme === theme }" @click="readerSettings.theme = theme">
-            {{ theme[0].toUpperCase() + theme.slice(1) }}
           </button>
         </div>
         <button type="button" class="link-button" @click="resetReaderSettings">Reset</button>

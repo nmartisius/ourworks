@@ -10,9 +10,10 @@ const props = defineProps({
   placeholder: { type: String, default: '' },
   inputId: { type: String, default: undefined },
   large: { type: Boolean, default: false },
-  // Images are shown in chapters only. They need somewhere to upload to, e.g. "/works/3/images".
+  // Images are shown in chapters only. uploadImage(file) resolves to the URL to put in the
+  // Markdown; without it the image button explains why it is unavailable.
   allowImages: { type: Boolean, default: false },
-  imageUploadUrl: { type: String, default: null },
+  uploadImage: { type: Function, default: null },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -25,7 +26,7 @@ const imageError = ref(null)
 
 const wordCount = computed(() => (props.modelValue.match(/\S+/g) ?? []).length)
 const nearLimit = computed(() => props.maxlength && props.modelValue.length > props.maxlength * 0.9)
-const canUploadImages = computed(() => props.allowImages && Boolean(props.imageUploadUrl))
+const canUploadImages = computed(() => props.allowImages && Boolean(props.uploadImage))
 
 function update(value, selectStart, selectEnd = selectStart) {
   emit('update:modelValue', value)
@@ -119,9 +120,7 @@ async function uploadImage(file) {
   imageError.value = null
   uploads.value++
   try {
-    const form = new FormData()
-    form.append('image', file)
-    const { url } = (await api.post(props.imageUploadUrl, form)).data
+    const url = await props.uploadImage(file)
     const description = file.name.replace(/\.[^.]+$/, '').replace(/[[\]]/g, '') || 'image'
     // The description is selected afterwards, so the author can type a better one straight away.
     insertBlock(`![${description}](${url})`, 2, 2 + description.length)
@@ -161,10 +160,25 @@ async function loadPreview() {
   preview.value = { html: preview.value.html, busy: true, error: null }
   try {
     const { html } = (await api.post('/markdown/preview', { markdown: props.modelValue, images: props.allowImages })).data
-    preview.value = { html, busy: false, error: null }
+    preview.value = { html: props.allowImages ? showLocalImages(html) : html, busy: false, error: null }
   } catch (error) {
     preview.value = { html: '', busy: false, error: error.message }
   }
+}
+
+// Images not uploaded yet (see stagedImages.js) live at blob: URLs, which the server renders
+// as links rather than images. Show them as the images they will become.
+function showLocalImages(html) {
+  if (!html.includes('href="blob:')) return html
+
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  for (const link of doc.querySelectorAll('a[href^="blob:"]')) {
+    const image = doc.createElement('img')
+    image.src = link.getAttribute('href')
+    image.alt = link.textContent
+    link.replaceWith(image)
+  }
+  return doc.body.innerHTML
 }
 
 watch(tab, (current) => current === 'preview' && loadPreview())

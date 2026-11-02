@@ -14,6 +14,7 @@ class PublicConfigController extends Controller
     {
         return response()->json(['data' => [
             'turnstile_site_key' => $turnstile->enabled() ? config('services.turnstile.site_key') : null,
+            'discord_invite_url' => config('services.discord.invite_url') ?: null,
         ]]);
     }
 }
