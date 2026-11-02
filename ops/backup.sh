@@ -34,6 +34,8 @@ env_value() {
 
 name="$(date +%F_%H%M%S)"
 partial="$BACKUP_DIR/.$name.partial"
+# Parents like /var/backups get normal permissions; only the backups themselves are private.
+(umask 022 && mkdir -p "$(dirname "$BACKUP_DIR")")
 mkdir -p "$BACKUP_DIR"
 if [[ -n "${BACKUP_GROUP:-}" ]]; then
   chgrp "$BACKUP_GROUP" "$BACKUP_DIR"
