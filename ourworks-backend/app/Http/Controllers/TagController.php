@@ -35,8 +35,10 @@ class TagController extends Controller
     }
 
     /**
-     * Suggest official tags in a category that start with what was typed,
-     * most used first.
+     * Suggest official tags in a category that match what was typed: names
+     * starting with it first, then names containing it anywhere, then names
+     * with a word that starts within a few typos of it; most used first
+     * within each.
      */
     public function suggestions(Request $request): AnonymousResourceCollection
     {
@@ -45,18 +47,53 @@ class TagController extends Controller
             'q' => ['required', 'string', 'max:'.Tag::NAME_MAX],
         ]);
 
-        $prefix = addcslashes(Tag::normalizeName($validated['q']), '\\%_');
+        $typed = mb_strtolower(Tag::normalizeName($validated['q']));
+        $typos = self::typosAllowed($typed);
 
-        $tags = Tag::query()
+        // The fewest edits between what was typed and the text at the start of
+        // any word in the name, give or take as many letters as typos allowed.
+        $distance = <<<'SQL'
+            (SELECT min(levenshtein(substr(name_normalized, start, char_length(?) + extra), ?))
+            FROM generate_series(1, char_length(name_normalized)) AS start, generate_series(-?::int, ?::int) AS extra
+            WHERE start = 1 OR substr(name_normalized, start - 1, 1) !~ '[[:alnum:]]')
+            SQL;
+
+        $ranked = Tag::query()
             ->official()
             ->where('category', $validated['category'])
-            ->whereRaw("name_normalized LIKE lower(?) || '%'", [$prefix])
+            ->select('tags.*')
+            ->selectRaw(
+                "CASE WHEN strpos(name_normalized, ?) = 1 THEN 0
+                    WHEN strpos(name_normalized, ?) > 0 THEN 1
+                    WHEN ? > 0 AND {$distance} <= ? THEN 2
+                END AS match_rank",
+                [$typed, $typed, $typos, $typed, $typed, $typos, $typos, $typos],
+            );
+
+        $tags = Tag::query()
+            ->fromSub($ranked, 'tags')
+            ->whereNotNull('match_rank')
+            ->orderBy('match_rank')
             ->orderByDesc('work_count')
             ->orderBy('name_normalized')
             ->limit(10)
             ->get();
 
         return TagResource::collection($tags);
+    }
+
+    /**
+     * How many letters a suggestion may differ by: none for a few letters,
+     * which would otherwise match nearly anything, and up to two for longer
+     * text.
+     */
+    private static function typosAllowed(string $typed): int
+    {
+        return match (true) {
+            mb_strlen($typed) <= 3 => 0,
+            mb_strlen($typed) <= 5 => 1,
+            default => 2,
+        };
     }
 
     /**

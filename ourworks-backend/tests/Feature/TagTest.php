@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Tag;
 use App\Models\Work;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class TagTest extends TestCase
@@ -50,7 +51,49 @@ class TagTest extends TestCase
         $this->tagUsedBy(10, ['category' => 'freeform', 'name' => 'Angst']);
 
         $this->getJson('/api/v1/tags/suggestions?category=freeform&q='.urlencode('%'))->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=_ngst')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=__gst')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_suggestions_match_the_middle_of_a_name_after_names_that_start_with_it(): void
+    {
+        $middle = $this->tagUsedBy(20, ['category' => 'fandom', 'name' => 'Harry Potter']);
+        $start = $this->tagUsedBy(10, ['category' => 'fandom', 'name' => 'Potter Puppet Pals']);
+
+        $this->getJson('/api/v1/tags/suggestions?category=fandom&q=POTT')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$start->id, $middle->id]);
+
+        $this->getJson('/api/v1/tags/suggestions?category=fandom&q=ry pot')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$middle->id]);
+    }
+
+    #[TestWith(['hary', 'one letter missing'])]
+    #[TestWith(['hrary pot', 'two letters swapped'])]
+    #[TestWith(['poter', 'a later word, one letter missing'])]
+    #[TestWith(['harrry pottre', 'one extra and two swapped'])]
+    public function test_suggestions_forgive_typos(string $typed, string $mistake): void
+    {
+        $tag = $this->tagUsedBy(10, ['category' => 'fandom', 'name' => 'Harry Potter']);
+
+        $this->getJson('/api/v1/tags/suggestions?category=fandom&q='.urlencode($typed))
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$tag->id], $mistake);
+    }
+
+    public function test_suggestions_rank_exact_matches_above_typos_and_reject_short_or_distant_text(): void
+    {
+        $typo = $this->tagUsedBy(30, ['category' => 'freeform', 'name' => 'Angst']);
+        $exact = $this->tagUsedBy(10, ['category' => 'freeform', 'name' => 'Ange']);
+
+        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=ange')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$exact->id, $typo->id]);
+
+        // Three letters must match exactly; five may be one letter off, not two.
+        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=ang')->assertOk()->assertJsonPath('data.*.id', [$typo->id, $exact->id]);
+        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=bng')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/tags/suggestions?category=freeform&q=fluff')->assertOk()->assertJsonCount(0, 'data');
     }
 
     public function test_suggestions_require_a_category_and_a_query(): void
